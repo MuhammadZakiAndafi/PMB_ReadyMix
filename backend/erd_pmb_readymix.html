@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERD Database PMB Ready-Mix — 3NF Final</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #4f46e5 50%, #7c3aed 100%);
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .header-left p {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-top: 3px;
+      letter-spacing: 0.3px;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-png {
+      background: #10b981;
+      color: white;
+    }
+    .btn-png:hover { background: #059669; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16,185,129,0.4); }
+
+    .btn-svg {
+      background: #3b82f6;
+      color: white;
+    }
+    .btn-svg:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.85);
+      z-index: 200;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .loading-overlay.active { display: flex; }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid rgba(255,255,255,0.1);
+      border-top-color: #10b981;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── LEGEND ── */
+    .legend-bar {
+      padding: 14px 32px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .legend-title { font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .dot-config   { background: #6366f1; }
+    .dot-master   { background: #10b981; }
+    .dot-order    { background: #f59e0b; }
+    .dot-finance  { background: #8b5cf6; }
+    .dot-prod     { background: #ef4444; }
+    .dot-delivery { background: #06b6d4; }
+    .dot-stock    { background: #f97316; }
+    .dot-log      { background: #64748b; }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      padding: 10px 32px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      gap: 24px;
+    }
+    .stat {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .stat strong {
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    /* ── DIAGRAM AREA ── */
+    .diagram-area {
+      padding: 28px;
+      overflow: auto;
+      min-height: calc(100vh - 160px);
+    }
+
+    #diagram-bg {
+      background: white;
+      border-radius: 16px;
+      padding: 28px;
+      display: inline-block;
+      min-width: 100%;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ── TIPS ── */
+    .tip {
+      text-align: center;
+      padding: 12px;
+      color: #64748b;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p style="color:#e2e8f0;font-size:14px;">Membuat gambar, mohon tunggu...</p>
+</div>
+
+<header>
+  <div class="header-left">
+    <h1>🏗️ ERD Database PMB Ready-Mix</h1>
+    <p>Third Normal Form (3NF) &nbsp;·&nbsp; Natural Keys &nbsp;·&nbsp; 19 Tabel &nbsp;·&nbsp; 29 Foreign Keys</p>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-svg" id="downloadSVG">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Download SVG
+    </button>
+    <button class="btn btn-png" id="downloadPNG">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Download PNG (HD)
+    </button>
+  </div>
+</header>
+
+<div class="legend-bar">
+  <span class="legend-title">Kelompok Tabel:</span>
+  <div class="legend-item"><div class="legend-dot dot-config"></div>Konfigurasi &amp; Akses</div>
+  <div class="legend-item"><div class="legend-dot dot-master"></div>Master Data</div>
+  <div class="legend-item"><div class="legend-dot dot-order"></div>Pesanan (Inti)</div>
+  <div class="legend-item"><div class="legend-dot dot-finance"></div>Keuangan</div>
+  <div class="legend-item"><div class="legend-dot dot-prod"></div>Produksi</div>
+  <div class="legend-item"><div class="legend-dot dot-delivery"></div>Pengiriman</div>
+  <div class="legend-item"><div class="legend-dot dot-stock"></div>Manajemen Stok</div>
+  <div class="legend-item"><div class="legend-dot dot-log"></div>Log Aktivitas</div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat">Total Tabel: <strong>19</strong></div>
+  <div class="stat">Foreign Keys: <strong>29</strong></div>
+  <div class="stat">Natural PKs: <strong>10 tabel</strong></div>
+  <div class="stat">Composite PKs: <strong>2 tabel</strong></div>
+  <div class="stat">Relasi 1:1: <strong>2</strong></div>
+  <div class="stat">Relasi 1:N: <strong>15</strong></div>
+  <div class="stat">Relasi M:N: <strong>2 (via junction)</strong></div>
+</div>
+
+<div class="diagram-area">
+  <div id="diagram-bg">
+    <div class="mermaid" id="mermaid-target">
+%%{init: {
+  "er": {
+    "layoutDirection": "LR",
+    "diagramPadding": 12,
+    "minEntityWidth": 200,
+    "minEntityHeight": 50,
+    "entityPadding": 18,
+    "useMaxWidth": false
+  },
+  "themeVariables": {
+    "primaryColor": "#dbeafe",
+    "primaryTextColor": "#1e3a5f",
+    "primaryBorderColor": "#3b82f6",
+    "lineColor": "#475569",
+    "secondaryColor": "#f1f5f9",
+    "tertiaryColor": "#f8fafc",
+    "edgeLabelBackground": "#e2e8f0",
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "fontSize": "20px"
+  }
+}}%%
+erDiagram
+
+    %% ─── GRUP 1: KONFIGURASI & AKSES ───────────────────────────────
+    parameter_sistem {
+        varchar kunci PK
+        varchar nilai
+        varchar keterangan
+    }
+
+    pengguna {
+        varchar username PK
+        varchar nama_lengkap
+        varchar password_hash
+        enum    peran
+        varchar no_hp
+        boolean aktif
+        timestamp login_terakhir
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 2: MASTER DATA ────────────────────────────────────────
+    pelanggan {
+        varchar no_hp PK
+        varchar nama
+        timestamp dibuat_pada
+    }
+
+    mutu_beton {
+        varchar kode PK
+        decimal harga_per_m3
+        varchar deskripsi
+        decimal resep_semen_kg
+        decimal resep_pasir_kg
+        decimal resep_split_kg
+        decimal resep_obat_liter
+        decimal resep_air_liter
+        boolean aktif
+        timestamp diperbarui_pada
+    }
+
+    log_harga_mutu {
+        int     id PK
+        varchar kode_mutu FK
+        decimal harga_lama
+        decimal harga_baru
+        varchar diubah_oleh FK
+        timestamp dibuat_pada
+    }
+
+    kendaraan {
+        varchar no_polisi PK
+        enum    jenis
+        decimal kapasitas_m3
+        varchar nama_pengemudi
+        varchar no_hp_pengemudi
+        enum    status
+        timestamp dibuat_pada
+    }
+
+    bahan_baku {
+        varchar nama PK
+        varchar satuan
+        decimal stok_saat_ini
+        decimal stok_minimum
+    }
+
+    %% ─── GRUP 3: PESANAN ────────────────────────────────────────────
+    pesanan {
+        varchar id PK
+        varchar no_hp_pelanggan FK
+        varchar kode_mutu FK
+        decimal harga_snapshot_per_m3
+        varchar nama_proyek
+        text    alamat_proyek
+        decimal latitude
+        decimal longitude
+        decimal jarak_km
+        decimal volume_m3
+        boolean perlu_survei
+        datetime jadwal_survei
+        boolean perlu_uji_lab
+        boolean perlu_uji_slump
+        boolean perlu_pompa
+        decimal tambahan_obat_liter
+        enum    metode_bayar
+        decimal dp_jumlah
+        date    tenggat_pelunasan
+        enum    status
+        varchar dibuat_oleh FK
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    log_status_pesanan {
+        int     id PK
+        varchar pesanan_id FK
+        varchar status_dari
+        varchar status_ke
+        varchar diubah_oleh FK
+        text    keterangan
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 4: KEUANGAN ───────────────────────────────────────────
+    pembayaran {
+        int     id PK
+        varchar pesanan_id FK
+        enum    jenis
+        decimal jumlah
+        varchar file_bukti
+        enum    status
+        varchar nomor_invoice
+        varchar file_invoice
+        varchar diverifikasi_oleh FK
+        datetime diverifikasi_pada
+        text    catatan_verifikator
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 5: PRODUKSI ───────────────────────────────────────────
+    produksi {
+        varchar pesanan_id PK
+        decimal semen_terpakai_kg
+        decimal pasir_terpakai_kg
+        decimal split_terpakai_kg
+        decimal obat_terpakai_liter
+        decimal air_terpakai_liter
+        varchar hasil_uji_lab
+        varchar file_uji_lab
+        datetime uji_lab_pada
+        varchar uji_lab_oleh FK
+        varchar dikerjakan_oleh FK
+        datetime dimulai_pada
+        datetime selesai_pada
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 6: PENGIRIMAN ─────────────────────────────────────────
+    pengiriman {
+        varchar nomor_surat_jalan PK
+        varchar pesanan_id FK
+        varchar file_surat_jalan
+        varchar pic_lapangan FK
+        varchar no_polisi_pompa FK
+        varchar hasil_uji_slump
+        varchar foto_uji_slump
+        datetime uji_slump_pada
+        datetime selesai_bongkar_pada
+        varchar selesai_oleh FK
+        timestamp dibuat_pada
+    }
+
+    detail_kendaraan_kirim {
+        varchar nomor_surat_jalan PK
+        varchar no_polisi PK
+        decimal volume_muatan_m3
+        enum    status
+        datetime berangkat_pada
+        datetime tiba_pada
+        datetime selesai_bongkar_pada
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 7: MANAJEMEN STOK ─────────────────────────────────────
+    pengajuan_stok {
+        varchar nomor_pengajuan PK
+        varchar diajukan_oleh FK
+        enum    status
+        text    alasan_tolak
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    item_pengajuan_stok {
+        varchar nomor_pengajuan PK
+        varchar nama_bahan PK
+        decimal qty_diajukan
+        text    alasan
+        decimal qty_dibeli
+        decimal qty_diterima
+    }
+
+    pembelian_stok {
+        int     id PK
+        varchar nomor_pengajuan FK
+        varchar nama_bahan FK
+        decimal qty_dibeli
+        decimal total_biaya
+        date    tanggal_beli
+        text    catatan
+        varchar dibuat_oleh FK
+        timestamp dibuat_pada
+    }
+
+    penerimaan_stok {
+        int     id PK
+        int     pembelian_stok_id FK
+        decimal qty_diterima
+        date    tanggal_terima
+        text    catatan
+        varchar diterima_oleh FK
+        timestamp dibuat_pada
+    }
+
+    mutasi_stok {
+        int     id PK
+        varchar nama_bahan FK
+        enum    jenis_mutasi
+        decimal jumlah
+        varchar referensi_tipe
+        varchar referensi_id
+        varchar dicatat_oleh FK
+        timestamp dibuat_pada
+    }
+
+    %% ─── GRUP 8: LOG AKTIVITAS ──────────────────────────────────────
+    log_aktivitas {
+        int     id PK
+        varchar pengguna FK
+        varchar aksi
+        text    detail
+        varchar ip_address
+        timestamp dibuat_pada
+    }
+
+    %% ═══════════════════════════════════════════════════════════════
+    %% RELASI ANTAR TABEL
+    %% ═══════════════════════════════════════════════════════════════
+
+    %% Grup 1 → ke tabel lain
+    pengguna ||--o{ pesanan           : "dibuat oleh"
+    pengguna ||--o{ log_harga_mutu    : "mengubah harga"
+    pengguna ||--o{ log_status_pesanan : "mengubah status"
+    pengguna ||--o{ pembayaran        : "verifikasi"
+    pengguna ||--o{ produksi          : "staf produksi"
+    pengguna ||--o{ pengiriman        : "PIC & selesai"
+    pengguna ||--o{ pengajuan_stok    : "mengajukan"
+    pengguna ||--o{ pembelian_stok    : "mencatat"
+    pengguna ||--o{ penerimaan_stok   : "menerima"
+    pengguna ||--o{ mutasi_stok       : "mencatat"
+    pengguna ||--o{ log_aktivitas     : "melakukan"
+
+    %% Grup 2: Master Data
+    mutu_beton ||--o{ log_harga_mutu  : "riwayat harga"
+    mutu_beton ||--o{ pesanan         : "digunakan di"
+    pelanggan  ||--o{ pesanan         : "membuat"
+    bahan_baku ||--o{ item_pengajuan_stok : "diajukan"
+    bahan_baku ||--o{ pembelian_stok  : "dibeli"
+    bahan_baku ||--o{ mutasi_stok     : "dicatat"
+    kendaraan  ||--o{ pengiriman      : "sebagai pompa"
+    kendaraan  ||--o{ detail_kendaraan_kirim : "truk kirim"
+
+    %% Grup 3: Pesanan
+    pesanan ||--o{ log_status_pesanan : "histori status"
+    pesanan ||--o{ pembayaran         : "memiliki"
+    pesanan ||--|| produksi           : "diproduksi"
+    pesanan ||--|| pengiriman         : "dikirim via"
+
+    %% Grup 6: Pengiriman Junction
+    pengiriman ||--o{ detail_kendaraan_kirim : "detail truk"
+
+    %% Grup 7: Stok
+    pengajuan_stok ||--o{ item_pengajuan_stok : "berisi bahan"
+    pengajuan_stok ||--o{ pembelian_stok      : "memicu beli"
+    pembelian_stok ||--o{ penerimaan_stok     : "dikonfirmasi"
+    </div>
+  </div>
+  <div class="tip">💡 Scroll untuk menjelajahi diagram &nbsp;·&nbsp; Gunakan tombol di atas untuk mengunduh</div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    securityLevel: 'loose',
+    er: {
+      layoutDirection: 'LR',
+      diagramPadding: 12,
+      minEntityWidth: 200,
+      minEntityHeight: 50,
+      entityPadding: 18,
+      useMaxWidth: false
+    }
+  });
+
+  // ─── DOWNLOAD SVG ───────────────────────────────────────────────
+  document.getElementById('downloadSVG').addEventListener('click', function () {
+    const svgEl = document.querySelector('#mermaid-target svg');
+    if (!svgEl) { alert('Diagram belum selesai dirender. Tunggu sebentar.'); return; }
+
+    const serializer = new XMLSerializer();
+    let svgStr = serializer.serializeToString(svgEl);
+
+    // Tambah namespace jika belum ada
+    if (!svgStr.includes('xmlns="http://www.w3.org/2000/svg"')) {
+      svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'ERD_PMB_ReadyMix_3NF.svg';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ─── DOWNLOAD PNG (HD 2×) ────────────────────────────────────────
+  document.getElementById('downloadPNG').addEventListener('click', function () {
+    const svgEl = document.querySelector('#mermaid-target svg');
+    if (!svgEl) { alert('Diagram belum selesai dirender. Tunggu sebentar.'); return; }
+
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.classList.add('active');
+
+    const serializer = new XMLSerializer();
+    let svgStr = serializer.serializeToString(svgEl);
+    if (!svgStr.includes('xmlns="http://www.w3.org/2000/svg"')) {
+      svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+
+    // Ambil ukuran asli SVG
+    const bbox  = svgEl.getBoundingClientRect();
+    const scale = 2.5; // HD: 2.5×
+    const W     = Math.ceil(bbox.width  * scale);
+    const H     = Math.ceil(bbox.height * scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width  = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Latar putih
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Watermark kecil
+    ctx.fillStyle = '#94a3b8';
+    ctx.font      = `${14 * scale / 2}px Inter, sans-serif`;
+    ctx.fillText('ERD PMB Ready-Mix — 3NF Final  |  Panca Mulia Beton', 20, H - 16);
+
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+
+    const img  = new Image();
+    img.onload = function () {
+      ctx.drawImage(img, 0, 0, W, H);
+      URL.revokeObjectURL(url);
+      overlay.classList.remove('active');
+
+      const a    = document.createElement('a');
+      a.download = 'ERD_PMB_ReadyMix_3NF_HD.png';
+      a.href     = canvas.toDataURL('image/png', 1.0);
+      a.click();
+    };
+    img.onerror = function () {
+      overlay.classList.remove('active');
+      alert('Gagal membuat gambar. Coba Download SVG sebagai alternatif.');
+    };
+    img.src = url;
+  });
+</script>
+</body>
+</html>

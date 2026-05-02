@@ -1,0 +1,25 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontSize":           "22px",
+    "fontFamily":         "Arial, Helvetica, sans-serif",
+    "primaryColor":       "#bfdbfe",
+    "primaryTextColor":   "#0c1a35",
+    "primaryBorderColor": "#1e40af",
+    "lineColor":          "#334155",
+    "edgeLabelBackground":"#e2e8f0",
+    "secondaryColor":     "#dcfce7",
+    "tertiaryColor":      "#fef9c3",
+    "attributeBackgroundColorOdd":  "#eff6ff",
+    "attributeBackgroundColorEven": "#dbeafe"
+  },
+  "er": {
+    "layoutDirection": "LR",
+    "diagramPadding":  25,
+    "minEntityWidth":  220,
+    "minEntityHeight": 75,
+    "entityPadding":   20,
+    "useMaxWidth":     false
+  }
+}
+

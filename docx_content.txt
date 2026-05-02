@@ -1,0 +1,773 @@
+DOKUMEN ALUR BISNIS & OPERASIONAL
+Panca Mulia Beton
+Sistem Manajemen Pesanan Beton — Alur Lengkap Seluruh Aktor (Revisi Final)
+15 Alur Operasional  |  Termasuk Mekanisme Termin, Generate Invoice & Surat Jalan Otomatis
+Legenda Aktor & Kode Warna
+Setiap baris menunjukkan satu langkah oleh satu aktor. Baris berwarna amber = percabangan kondisi. Baris ungu = aksi otomatis sistem. Baris abu = catatan penting.
+Aktor
+Role
+Tanggung Jawab Utama
+Admin Sales
+admin_sales
+Membuat pesanan, input data customer & proyek, edit order setelah survey, informasikan Order ID ke customer
+Customer
+(tanpa akun)
+Akses halaman order via Order ID di website, upload bukti bayar DP dan pelunasan, download invoice & surat jalan
+Admin Keuangan
+admin_keuangan
+Verifikasi pembayaran, approve/reject, generate invoice PDF otomatis, catat pembelian stok, laporan keuangan
+Tim Produksi
+tim_produksi
+Produksi beton sesuai antrian terdekat, konfirmasi stok, uji lab, setup armada pengiriman, generate surat jalan PDF otomatis
+Tim Lapangan
+tim_lapangan
+Survey lokasi, tanggung jawab pengiriman, update status per truk, uji slump, konfirmasi bongkar selesai
+Super Admin
+super_admin
+Kelola user, kendaraan, mutu beton + resep, parameter sistem
+Sistem
+(otomatis)
+Kalkulasi jarak & obat, perubahan status, generate PDF invoice & surat jalan, kirim notifikasi
+Jenis Baris
+Keterangan
+Baris Amber ▶
+Percabangan kondisi (IF/ELSE). Langkah-langkah di bawahnya hanya terjadi jika kondisi ini terpenuhi.
+Baris Ungu  Sistem otomatis
+Aksi yang dijalankan sistem secara otomatis tanpa interaksi manusia — termasuk generate PDF dan perubahan status.
+Baris Abu  Catatan
+Informasi tambahan, rumus kalkulasi, atau penjelasan teknis yang perlu diketahui developer.
+Ringkasan Alur Status Order
+Semua kemungkinan perpindahan status dari awal hingga selesai, termasuk pemicunya.
+Status Awal
+Status Berikutnya
+Pemicu Perpindahan
+(Baru dibuat, volume ada)
+→
+pending_payment
+Order dibuat tanpa perlu survey
+(Baru dibuat, butuh survey)
+→
+pending_survey
+Order dibuat dengan opsi Butuh Survey
+pending_survey
+→
+pending_payment
+Admin Sales input volume final setelah survey
+pending_payment
+→
+payment_review
+Customer upload bukti pembayaran DP
+payment_review
+→
+approved → queued
+Admin Keuangan approve + invoice PDF tergenerate otomatis
+payment_review
+→
+pending_payment
+Admin Keuangan reject bukti bayar
+queued
+→
+in_production
+Tim Produksi mulai produksi
+in_production
+→
+in_delivery
+Tim Produksi klik Kirim + surat jalan PDF tergenerate otomatis
+in_delivery (Cash)
+→
+completed
+Tim Lapangan klik Bongkar Selesai
+in_delivery (Termin)
+→
+pending_pelunasan
+Tim Lapangan klik Bongkar Selesai
+pending_pelunasan
+→
+payment_review_pelunasan
+Customer upload bukti pelunasan
+payment_review_pelunasan
+→
+completed
+Admin Keuangan approve + invoice pelunasan PDF tergenerate otomatis
+payment_review_pelunasan
+→
+pending_pelunasan
+Admin Keuangan reject bukti pelunasan
+Mekanisme Khusus: Pembayaran Termin
+Metode Termin memiliki mekanisme yang lebih kompleks dibanding Cash. Berikut penjelasan lengkap beserta contoh perhitungan.
+Konfigurasi Termin saat Buat Pesanan
+Elemen
+Detail
+Pilihan Persentase DP
+30%, 35%, 40%, 45%, atau 50% — dipilih Admin Sales saat membuat pesanan
+Jadwal Jatuh Tempo Pelunasan
+Tanggal spesifik yang dipilih Admin Sales menggunakan date picker. Biasanya beberapa hari setelah estimasi pengiriman selesai.
+Kolom yang Disimpan di Database
+dp_percentage (DECIMAL), dp_amount (DECIMAL), remaining_amount (DECIMAL), due_date (DATE) — semua tersimpan di tabel orders
+Harga Snapshot
+dp_amount dan remaining_amount dihitung dari total_price pada saat order dibuat dan disimpan sebagai snapshot. Jika volume diubah setelah survey, dp_amount dan remaining_amount dihitung ulang.
+Contoh Perhitungan Termin
+Item
+Nilai
+Mutu Beton
+K-250
+Volume
+10 m³
+Harga per m³
+Rp 900.000
+Biaya Mobil Pompa
+Rp 500.000
+Total Harga Order
+Rp 9.500.000
+DP yang Dipilih Admin Sales
+30%
+Jumlah DP yang Harus Dibayar Customer
+Rp 2.850.000 (30% × Rp 9.500.000)
+Sisa yang Harus Dilunasi Setelah Pengiriman
+Rp 6.650.000
+Jatuh Tempo Pelunasan
+30 Januari 2025
+Tampilan Informasi Termin di Halaman Customer
+Seluruh informasi termin ditampilkan dalam blok tersendiri yang menonjol di halaman order customer agar tidak ada miskomunikasi:
+Informasi
+Cara Ditampilkan
+Label Metode Pembayaran
+Badge "TERMIN" berwarna oranye di bagian atas section harga
+DP yang Harus Dibayar Sekarang
+Nominal besar dan tebal: "Rp 2.850.000" dengan label "DP 30% — Bayar Sekarang"
+Sisa Pelunasan Setelah Pengiriman
+Nominal dengan label "Sisa Pelunasan: Rp 6.650.000"
+Tanggal Jatuh Tempo
+Ditampilkan jelas: "Jatuh Tempo: 30 Januari 2025". Warna berubah kuning jika ≤7 hari lagi, merah jika sudah terlewat.
+Status DP
+Setelah DP diverifikasi, muncul badge centang hijau "DP Terverifikasi" di samping nominal DP
+Tombol Salin Nominal
+Tombol salin di samping setiap nominal untuk kemudahan transfer
+Mekanisme Generate Dokumen Otomatis
+Dua dokumen penting digenerate secara otomatis oleh sistem tanpa interaksi manual: Invoice PDF dan Surat Jalan PDF.
+Invoice PDF — Digenerate Otomatis saat Pembayaran Diverifikasi
+Aspek
+Detail
+Kapan digenerate
+Tepat saat Admin Keuangan mengklik tombol "Approve" pada verifikasi pembayaran
+Jenis Invoice
+Invoice DP: digenerate saat DP diverifikasi. Invoice Pelunasan: digenerate saat pelunasan diverifikasi.
+Nomor Invoice
+Format: INV-YYYYMMDD-XXXX (DP) dan INV-PELUNASAN-YYYYMMDD-XXXX (pelunasan). Auto-increment per hari.
+Isi Invoice PDF
+Nomor invoice, tanggal, data perusahaan, data customer, detail order (mutu, volume, lokasi), rincian harga, nominal yang dibayar, jenis pembayaran (DP/Pelunasan), status pembayaran. Untuk Termin: menampilkan sisa tagihan dan jatuh tempo.
+Di mana tampil setelah digenerate
+(1) Halaman order customer: tombol "Download Invoice" muncul otomatis. (2) Halaman Daftar Invoice Admin Keuangan. (3) Halaman Detail Order Admin Sales. (4) Halaman Detail Order Super Admin.
+Format file
+PDF — bisa didownload atau dibuka langsung di browser
+Surat Jalan PDF — Digenerate Otomatis saat Tim Produksi Klik Kirim
+Aspek
+Detail
+Kapan digenerate
+Tepat saat Tim Produksi mengklik tombol "Kirim" pada halaman Detail Produksi
+Nomor Surat Jalan
+Format: SJ-YYYYMMDD-XXXX. Auto-increment per hari.
+Isi Surat Jalan PDF
+Nomor surat jalan, tanggal dan waktu pengiriman, logo & header perusahaan, data customer, nama proyek, alamat & koordinat lokasi, mutu beton, volume total, tabel daftar kendaraan (plat nomor + jenis + nama driver + volume yang dibawa), info mobil pompa jika ada, kolom tanda tangan pengirim (Tim Lapangan) dan penerima (Customer/Mandor).
+Di mana tampil setelah digenerate
+(1) Halaman order customer: tombol "Lihat Surat Jalan" muncul otomatis — customer bisa melihat dan mencocokkan data sebelum/saat pengiriman. (2) Halaman Detail Pengiriman Tim Lapangan: tombol cetak untuk keperluan dokumen fisik. (3) Halaman Detail Order Admin Sales dan Admin Keuangan.
+Format file
+PDF — bisa dicetak untuk dokumen fisik atau ditampilkan digital
+Satu Surat Jalan per Order
+Meskipun ada banyak truk dalam satu order, hanya digenerate satu surat jalan yang merangkum semua kendaraan
+Alur A — Login & Akses Sistem
+Semua aktor internal mengakses sistem melalui halaman login. Customer tidak memiliki akun — mereka mengakses via Order ID yang dimasukkan di kolom tracking pada landing page maupun footer website.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Admin Sales
+Membuka browser dan mengakses URL sistem (app.pancamuliabeton.co.id), halaman login ditampilkan
+Halaman login tampil
+2
+Admin Sales
+Mengisi username dan password lalu klik tombol Masuk
+Sistem memvalidasi kredensial terhadap tabel users
+▶  Jika kredensial VALID dan akun AKTIF (is_active = 1)
+3
+Sistem
+Membuat session token / JWT, memperbarui last_login_at, mencatat di activity_logs
+User diarahkan ke Dashboard sesuai role-nya
+▶  Jika kredensial SALAH
+3b
+Sistem
+Menampilkan pesan error "Username atau password salah". Setelah 5 kali gagal berturut-turut, akun dikunci sementara 15 menit
+Tidak ada perubahan data
+▶  Jika akun NONAKTIF (is_active = 0)
+3c
+Sistem
+Menampilkan pesan "Akun Anda tidak aktif. Hubungi Super Admin."
+Akses ditolak
+4
+Admin Sales
+Mengakses fitur sesuai role. Route yang tidak sesuai role redirect ke halaman 403 Forbidden
+Role-based access control aktif di setiap request
+  Catatan: Customer tidak login. Mereka mengakses halaman order dengan menginput Order ID (format: ORD-YYYYMMDD-XXXX) pada kolom "Cek Status Pesanan" di landing page atau footer website. Sistem memvalidasi Order ID dan menampilkan halaman order jika ditemukan.
+Alur B — Pembuatan Pesanan Baru
+Admin Sales membuat pesanan baru setelah customer menghubungi perusahaan. Tersedia dua cabang utama: tanpa survey (volume sudah diketahui) dan dengan survey. Metode pembayaran Termin memiliki mekanisme khusus penentuan DP dan jatuh tempo pelunasan.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Admin Sales
+Customer menghubungi perusahaan via telepon/WhatsApp untuk memesan beton
+Belum ada perubahan di sistem
+2
+Admin Sales
+Membuka menu "Buat Pesanan" di sidebar
+Form buat pesanan kosong ditampilkan
+3
+Admin Sales
+Mengisi Nama Customer dan Nomor HP
+Data tersimpan sementara di form
+4
+Admin Sales
+Mengisi Nama Proyek
+Data tersimpan sementara di form
+5
+Admin Sales
+Menentukan lokasi proyek: (a) ketik alamat di kolom search autocomplete Google Places, atau (b) klik langsung titik pada peta Google Maps
+Sistem mengisi otomatis: Latitude, Longitude, Alamat lengkap
+6
+Sistem
+Memanggil Google Maps Distance Matrix API untuk menghitung jarak dari pusat Bukittinggi ke lokasi proyek
+Sistem menampilkan: Jarak (km), Status (Dalam Kota / Luar Kota), Tambahan Obat (liter)
+  Catatan: Rumus: is_outside_city = jarak > city_radius_km. Jika luar kota: jarak_luar = jarak - city_radius_km. tambahan_obat = FLOOR(jarak_luar / chemical_divider_km). Parameter diambil dari tabel system_parameters.
+7
+Admin Sales
+Memilih Mutu Beton dari dropdown (hanya mutu is_active = 1 yang tampil)
+Sistem menampilkan harga per m³ untuk mutu yang dipilih
+▶  Percabangan: Apakah volume sudah diketahui?
+▶  CABANG 1 — Volume sudah diketahui (tidak perlu survey)
+8a
+Admin Sales
+Mengisi Volume (m³)
+Sistem menghitung dan menampilkan estimasi total harga secara real-time
+▶  CABANG 2 — Volume belum diketahui (butuh survey)
+8b
+Admin Sales
+Mencentang checkbox "Butuh Survey". Field volume otomatis dinonaktifkan.
+Muncul input Jadwal Survey (date-time picker)
+8c
+Admin Sales
+Mengisi tanggal dan waktu jadwal survey
+Data jadwal tersimpan sementara di form
+9
+Admin Sales
+Memilih opsi tambahan (boleh lebih dari satu): Uji Lab, Uji Slump, Mobil Pompa
+Estimasi harga diperbarui real-time. Biaya pompa dari system_parameters ditambahkan jika dipilih.
+▶  Percabangan: Metode Pembayaran
+▶  Metode Pembayaran = CASH
+10a
+Admin Sales
+Memilih "Cash" pada dropdown metode pembayaran
+Tidak ada field tambahan. Estimasi harga = total harga penuh.
+▶  Metode Pembayaran = TERMIN
+10b
+Admin Sales
+Memilih "Termin" pada dropdown metode pembayaran
+Sistem menampilkan bagian konfigurasi Termin
+10c
+Admin Sales
+Memilih persentase DP dari pilihan yang tersedia: 30%, 35%, 40%, 45%, atau 50%
+Sistem langsung menghitung dan menampilkan: Jumlah DP (Rp), Sisa yang harus dilunasi (Rp)
+10d
+Admin Sales
+Mengisi Jadwal Jatuh Tempo Pelunasan (date picker) — tanggal kapan customer harus melunasi sisa tagihan setelah pengiriman selesai
+Data jatuh tempo tersimpan di form. Informasi ini akan ditampilkan secara jelas di halaman order customer.
+  Catatan: Contoh tampilan di form: Total Harga Rp 10.000.000 | DP 30% = Rp 3.000.000 | Sisa Pelunasan = Rp 7.000.000 | Jatuh Tempo: 30 Januari 2025. Semua angka ini akan tampil jelas di halaman order customer agar tidak ada miskomunikasi.
+11
+Admin Sales
+Mengklik tombol "Simpan Pesanan"
+Sistem menjalankan validasi semua field wajib
+▶  Jika ada field yang tidak valid
+12a
+Sistem
+Menampilkan pesan error per field. Scroll otomatis ke field pertama yang bermasalah.
+Data tidak disimpan
+▶  Jika semua validasi LULUS
+12b
+Sistem
+Menjalankan penyimpanan: (1) Cek customer di tabel customers berdasarkan nomor HP — jika belum ada maka INSERT baru. (2) Generate order_number unik format ORD-YYYYMMDD-XXXX. (3) Snapshot harga: ambil price_per_m3 dari concrete_grades dan pump_car_price dari system_parameters saat ini. (4) Jika Termin: simpan dp_percentage, dp_amount, remaining_amount, dan due_date ke tabel orders. (5) Hitung total_price jika volume sudah ada. (6) INSERT ke tabel orders. (7) INSERT ke order_status_logs.
+Order tersimpan dengan Order ID unik yang dapat digunakan customer untuk tracking
+▶  Jika CABANG 2 (butuh survey): status = pending_survey
+13a
+Sistem
+Set status = pending_survey. Kirim notifikasi ke Tim Lapangan bahwa ada jadwal survey baru.
+Tim Lapangan melihat jadwal survey di dashboard
+▶  Jika CABANG 1 (tidak perlu survey): status = pending_payment
+13b
+Sistem
+Set status = pending_payment. Admin Sales menginformasikan Order ID kepada customer via WhatsApp/telepon beserta instruksi cara mengecek status order di website.
+Customer dapat langsung mengakses halaman order dengan memasukkan Order ID di kolom tracking
+14
+Admin Sales
+Sistem menampilkan halaman sukses dengan Order ID yang baru dibuat, ringkasan order, dan tombol "Salin Order ID"
+Admin Sales menyalin dan mengirim Order ID ke customer via WhatsApp
+Alur C — Akses Halaman Order oleh Customer (via Order ID)
+Customer mengakses informasi pesanan dengan memasukkan Order ID di kolom tracking yang tersedia di landing page dan footer website. Tidak diperlukan akun atau login.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Customer
+Menerima Order ID dari Admin Sales via WhatsApp (contoh: ORD-20240315-0001)
+Belum ada perubahan di sistem
+2
+Customer
+Membuka website Panca Mulia Beton (pancamuliabeton.co.id) di browser HP atau laptop
+Halaman landing page tampil
+3
+Customer
+Menemukan kolom "Cek Status Pesanan" yang tampil mencolok dengan latar oranye — tersedia di bagian hero landing page dan di footer. Mengetik Order ID lalu klik tombol "Cek".
+Sistem mencari order dengan order_number yang sesuai di tabel orders
+▶  Jika Order ID TIDAK DITEMUKAN
+4a
+Sistem
+Menampilkan pesan: "Order ID tidak ditemukan. Pastikan penulisan sudah benar, contoh: ORD-20240315-0001"
+Customer bisa mencoba input ulang
+▶  Jika Order ID DITEMUKAN
+4b
+Sistem
+Mengarahkan customer ke halaman order: app.pancamuliabeton.co.id/order/ORD-20240315-0001
+Halaman order customer ditampilkan sepenuhnya
+5
+Customer
+Melihat halaman order yang menampilkan secara lengkap dan transparan: (a) Detail pesanan: mutu beton, volume, lokasi proyek, opsi tambahan. (b) Rincian harga yang jelas. (c) Jika Termin: blok informasi khusus Termin berisi DP yang harus dibayar, sisa pelunasan, dan tanggal jatuh tempo pelunasan — ditampilkan dengan warna kontras agar tidak terlewat. (d) Timeline status order dengan tahapan yang sudah dilalui. (e) Dokumen yang tersedia untuk didownload (invoice, surat jalan).
+Customer memahami seluruh informasi order tanpa perlu bertanya ke admin
+  Catatan: Halaman order dapat diakses kembali kapan saja selama order masih aktif. Customer cukup menginput Order ID yang sama di kolom tracking website.
+Alur D — Survey Lokasi (Khusus Order yang Membutuhkan Survey)
+Alur ini hanya terjadi jika Admin Sales mencentang "Butuh Survey". Tim Lapangan mengunjungi lokasi dan melaporkan volume ke Admin Sales yang kemudian menginput volume final ke sistem.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Tim Lapangan
+Membuka dashboard dan melihat daftar jadwal survey yang ditugaskan
+Sistem menampilkan semua order berstatus pending_survey dengan tanggal survey
+2
+Tim Lapangan
+Melihat detail jadwal: nama proyek, alamat, tanggal survey, nomor HP customer. Mengklik "Buka Maps" untuk navigasi.
+Google Maps terbuka dengan koordinat tujuan
+3
+Tim Lapangan
+Berangkat ke lokasi, bertemu customer atau mandor, melakukan pengukuran dan penilaian kebutuhan volume beton
+Belum ada perubahan di sistem
+4
+Tim Lapangan
+Menghubungi Admin Sales via telepon/WhatsApp untuk melaporkan hasil survey: volume beton yang dibutuhkan (m³)
+Admin Sales mendapatkan informasi volume
+5
+Admin Sales
+Membuka Detail Pesanan dari order pending_survey, lalu mengklik tombol "Edit"
+Form edit ditampilkan. Semua field read-only kecuali Volume Final.
+6
+Admin Sales
+Mengisi Volume Final (m³) berdasarkan laporan Tim Lapangan
+Sistem menghitung ulang total harga secara real-time. Jika Termin: nominal DP dan sisa pelunasan dihitung ulang juga.
+7
+Admin Sales
+Mengklik tombol "Simpan"
+UPDATE orders: volume_m3, total_price, dp_amount, remaining_amount (jika Termin). Status berubah ke pending_payment. INSERT ke order_status_logs.
+8
+Admin Sales
+Menginformasikan kepada customer via WhatsApp bahwa survey selesai dan meminta customer mengecek halaman order untuk melihat rincian harga dan melakukan pembayaran
+Customer membuka website, input Order ID, dan melihat halaman order yang sudah memuat harga final
+Alur E — Pembayaran DP oleh Customer
+Customer melakukan pembayaran berdasarkan informasi yang tertera jelas di halaman order. Untuk metode Termin, customer membayar DP sesuai persentase yang sudah disepakati. Untuk Cash, customer membayar lunas.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Customer
+Membuka halaman order dengan menginput Order ID di kolom tracking website
+Halaman order ditampilkan
+2
+Customer
+Membaca section rincian harga dan instruksi pembayaran. Khusus Termin: blok informasi Termin menampilkan dengan jelas: (a) DP yang harus dibayar sekarang: Rp X.XXX.XXX (XX%). (b) Sisa pelunasan setelah pengiriman: Rp X.XXX.XXX. (c) Tanggal jatuh tempo pelunasan: DD/MM/YYYY. Informasi rekening tujuan transfer tersedia lengkap.
+Customer memahami berapa yang harus dibayar tanpa perlu bertanya
+3
+Customer
+Melakukan transfer ke rekening perusahaan sesuai nominal DP (Termin) atau total harga (Cash). Nominal dapat disalin ke clipboard dengan satu klik tombol salin.
+Belum ada perubahan di sistem
+4
+Customer
+Di section upload bukti pembayaran, memilih file (JPG, PNG, atau PDF, maks 10 MB) dengan drag-and-drop atau klik pilih file. Preview file tampil sebelum dikirim.
+Sistem memvalidasi format dan ukuran file. Pesan error spesifik tampil jika tidak valid.
+5
+Customer
+Mengklik tombol "Kirim Bukti Pembayaran"
+Sistem: INSERT ke tabel payments (type=dp, status=pending). UPDATE orders.status = payment_review. INSERT order_status_logs. Kirim notifikasi ke Admin Keuangan.
+6
+Customer
+Halaman menampilkan konfirmasi: "Bukti pembayaran Anda sudah kami terima. Tim kami akan memverifikasi dalam 1x24 jam." Thumbnail bukti yang sudah diupload tampil sebagai referensi.
+Customer menunggu proses verifikasi
+  Catatan: Jika Admin Keuangan menolak bukti bayar, section upload akan aktif kembali dan customer dapat mengupload file yang baru atau diperbaiki.
+Alur F — Verifikasi Pembayaran & Generate Invoice oleh Admin Keuangan
+Admin Keuangan memverifikasi kesesuaian bukti bayar dengan nominal tagihan. Saat disetujui, sistem otomatis generate invoice PDF dan invoice langsung dapat diakses oleh customer maupun admin.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Admin Keuangan
+Menerima notifikasi bahwa ada bukti pembayaran baru. Badge merah muncul di menu Verifikasi Pembayaran.
+Notifikasi tampil di dashboard
+2
+Admin Keuangan
+Membuka halaman Daftar Verifikasi Pembayaran
+Semua pembayaran berstatus pending ditampilkan, urut dari yang terlama
+3
+Admin Keuangan
+Mengklik "Periksa" pada pembayaran yang akan diverifikasi
+Halaman detail verifikasi tampil: info order, nominal tagihan dari sistem, preview bukti bayar ukuran penuh
+4
+Admin Keuangan
+Memeriksa: nominal transfer di bukti bayar vs nominal tagihan di sistem, nama pengirim, kejelasan gambar bukti
+Belum ada perubahan sistem
+▶  Jika bukti bayar VALID dan nominal SESUAI → Approve
+5a
+Admin Keuangan
+Mengklik tombol "Approve"
+Sistem menjalankan seluruh proses berikut secara otomatis dalam satu operasi
+  Sistem otomatis: UPDATE payments.status = approved, isi reviewed_by dan reviewed_at
+  Sistem otomatis: Generate invoice_number format INV-YYYYMMDD-XXXX (unik, increment per hari)
+  Sistem otomatis: Generate file PDF invoice secara otomatis. Invoice memuat: nomor invoice, tanggal, data order lengkap, rincian harga, nominal yang dibayar, status pembayaran (DP / Lunas), dan jika Termin: sisa pelunasan + tanggal jatuh tempo
+  Sistem otomatis: INSERT ke tabel invoices dengan file_path PDF yang baru digenerate
+  Sistem otomatis: UPDATE orders.status = approved, lalu otomatis ke queued
+  Sistem otomatis: INSERT ke order_status_logs untuk kedua perpindahan status
+  Sistem otomatis: Invoice langsung tersedia di: (a) Halaman order customer — tombol "Download Invoice" muncul otomatis. (b) Halaman Daftar Invoice Admin Keuangan. (c) Halaman Detail Order Admin Sales.
+  Sistem otomatis: Kirim notifikasi ke Tim Produksi bahwa ada order baru masuk antrian
+▶  Jika bukti bayar TIDAK VALID → Reject
+5b
+Admin Keuangan
+Mengisi alasan penolakan (wajib) dan mengklik "Reject"
+UPDATE payments.status = rejected, simpan reviewer_notes. UPDATE orders.status = pending_payment. INSERT order_status_logs. Kirim notifikasi ke Admin Sales dan customer.
+5c
+Customer
+Membuka halaman order dan melihat pesan penolakan beserta alasannya yang ditulis Admin Keuangan. Section upload bukti aktif kembali.
+Customer mengupload bukti yang baru → kembali ke Alur E langkah 4
+Alur G — Pengajuan & Pengelolaan Stok Material
+Alur ini dapat terjadi kapan saja secara independen. Tim Produksi mengajukan penambahan stok saat material menipis. Melibatkan Tim Produksi dan Admin Keuangan.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Tim Produksi
+Memantau halaman Manajemen Stok. Badge merah tampil pada material yang stoknya di bawah batas minimum.
+Alert stok terlihat di dashboard Tim Produksi
+2
+Tim Produksi
+Mengklik "Ajukan Penambahan Stok" dan mengisi form: pilih material (bisa lebih dari satu dengan tombol "Tambah Baris"), jumlah yang diajukan, dan alasan pengajuan
+Data tersimpan sementara di form
+3
+Tim Produksi
+Mengklik "Kirim Pengajuan"
+Generate request_number (SR-YYYYMMDD-XXXX). INSERT ke stock_requests (status=pending_review). INSERT ke stock_request_items per material. Kirim notifikasi ke Admin Keuangan.
+4
+Admin Keuangan
+Membuka detail pengajuan: material yang diminta, jumlah, alasan, dan stok saat ini sebagai referensi
+Tidak ada perubahan sistem
+▶  Jika DISETUJUI
+5a
+Admin Keuangan
+Mengklik "Setujui"
+UPDATE stock_requests.status = approved. Kirim notifikasi ke Tim Produksi.
+6a
+Admin Keuangan
+Melakukan pembelian ke supplier lalu mencatat di sistem: jumlah yang dibeli per material, total biaya, tanggal beli, catatan (nama toko, nomor nota)
+INSERT stock_purchases. UPDATE stock_request_items.purchased_qty. UPDATE stock_requests.status = pending_arrival. Kirim notifikasi ke Tim Produksi.
+▶  Jika DITOLAK
+5b
+Admin Keuangan
+Mengisi catatan alasan penolakan (wajib) dan klik "Tolak"
+UPDATE stock_requests.status = rejected. Kirim notifikasi ke Tim Produksi.
+6b
+Tim Produksi
+Membuka halaman Riwayat Pengajuan, membaca alasan penolakan, mengklik "Revisi & Ajukan Ulang"
+Form pengajuan dibuka dengan data lama terisi → kembali ke langkah 2
+▶  Bahan sudah dibeli — menunggu tiba di gudang
+7
+Tim Produksi
+Bahan tiba di gudang. Mengklik "Konfirmasi Bahan Datang" pada pengajuan berstatus pending_arrival
+Form konfirmasi penerimaan dibuka
+8
+Tim Produksi
+Mengisi jumlah aktual yang diterima per material, tanggal penerimaan, dan catatan jika ada kekurangan
+Sistem menjalankan database transaction: UPDATE materials.current_stock += received_qty per material. INSERT ke stock_logs (type=addition). UPDATE stock_request_items.received_qty. UPDATE stock_requests.status = completed. INSERT ke stock_receipts.
+  Catatan: Jika jumlah yang diterima berbeda dari yang dibeli (misal kekurangan dari supplier), perbedaan tersebut dicatat di stock_receipts.notes untuk keperluan audit dan follow-up ke supplier.
+Alur H — Proses Produksi Beton
+Tim Produksi mengambil order dari antrian dan memproduksi beton. Antrian diurutkan berdasarkan jadwal pengiriman atau waktu produksi terdekat agar order yang lebih mendesak diprioritaskan. Di akhir, Tim Produksi menyiapkan pengiriman dan sistem otomatis generate surat jalan PDF.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Tim Produksi
+Membuka halaman Antrian Produksi di dashboard
+Sistem menampilkan semua order berstatus queued. Filter awal: urut berdasarkan jadwal pengiriman atau waktu produksi TERDEKAT (bukan waktu approved) agar order yang paling mendesak muncul di atas. Flag "Segera" pada order yang sudah lama. Flag "Lokasi Berdekatan" jika ada 2+ order dalam radius 5 km (efisiensi armada).
+2
+Tim Produksi
+Memilih order yang akan diproduksi dan mengklik "Mulai Produksi"
+UPDATE orders.status = in_production. INSERT ke productions (started_by, started_at). INSERT order_status_logs.
+3
+Tim Produksi
+Membuka halaman Detail Produksi
+Sistem menampilkan kalkulasi material otomatis: volume × resep mutu beton (dari concrete_grades) + extra_chemical_liter. Preview stok setelah pengurangan tampil. Peringatan merah jika stok tidak mencukupi.
+  Catatan: Kalkulasi: cement = volume × cement_kg. sand = volume × sand_kg. split = volume × split_kg. chemical = (volume × chemical_liter) + extra_chemical_liter. water = volume × water_liter.
+4
+Tim Produksi
+Memeriksa kalkulasi dan mengklik "Konfirmasi & Kurangi Stok"
+Database transaction: UPDATE materials.current_stock -= kebutuhan per material. INSERT stock_logs (type=reduction). UPDATE productions dengan nilai *_used (snapshot). ROLLBACK seluruh transaction jika salah satu material tidak mencukupi.
+▶  Jika opsi Uji Lab aktif
+5a
+Tim Produksi
+Melakukan uji laboratorium pada sampel beton. Mengisi nilai hasil uji dan mengupload file (PDF/foto)
+UPDATE productions.lab_test_result, lab_test_file, lab_tested_at, lab_tested_by
+6
+Tim Produksi
+Mengisi Persiapan Pengiriman: (a) Pilih satu Tim Lapangan sebagai penanggung jawab. (b) Pilih satu atau lebih truk mixer — nama driver tampil otomatis dari master kendaraan. (c) Jika opsi Mobil Pompa aktif: pilih satu kendaraan pompa.
+Data pilihan tersimpan sementara
+7
+Tim Produksi
+Mengklik tombol "Kirim" untuk menyelesaikan produksi dan memulai pengiriman
+Sistem menjalankan seluruh proses berikut secara otomatis
+  Sistem otomatis: UPDATE productions.completed_at
+  Sistem otomatis: INSERT ke tabel deliveries (pic_user_id, pump_car_vehicle_id)
+  Sistem otomatis: INSERT ke delivery_vehicles untuk setiap truk yang dipilih
+  Sistem otomatis: Generate letter_number format SJ-YYYYMMDD-XXXX
+  Sistem otomatis: Generate file PDF Surat Jalan secara otomatis. Surat jalan memuat: nomor surat jalan, tanggal, data order, data customer, lokasi proyek, mutu dan volume beton, tabel semua kendaraan + driver, info mobil pompa jika ada, kolom tanda tangan.
+  Sistem otomatis: INSERT ke delivery_letters dengan file_path PDF
+  Sistem otomatis: UPDATE orders.status = in_delivery. INSERT order_status_logs.
+  Sistem otomatis: Surat jalan langsung tersedia di: (a) Halaman order customer — tombol "Lihat Surat Jalan" muncul otomatis. (b) Halaman Detail Pengiriman Tim Lapangan. (c) Halaman Detail Order Admin Sales dan Admin Keuangan.
+  Sistem otomatis: Kirim notifikasi ke Tim Lapangan bahwa pengiriman siap dan mereka ditugaskan
+Alur I — Pengiriman ke Lokasi Proyek
+Tim Lapangan mengawasi pengiriman multi-kendaraan. Karena driver tidak memiliki akun, Tim Lapangan yang mengupdate status setiap truk. Customer memantau secara real-time.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Tim Lapangan
+Menerima notifikasi pengiriman baru. Membuka halaman Detail Pengiriman.
+Tampil: detail order, lokasi tujuan + tombol navigasi Maps, daftar truk + driver, info pompa jika ada, dan tombol "Lihat Surat Jalan"
+2
+Tim Lapangan
+Menghubungi semua driver via telepon/WhatsApp untuk koordinasi keberangkatan. Memberi tahu customer/mandor bahwa pengiriman akan segera dimulai.
+Belum ada perubahan di sistem
+3
+Tim Lapangan
+Saat setiap truk berangkat, mengklik tombol "Berangkat" pada baris kendaraan yang bersangkutan
+UPDATE delivery_vehicles.status = on_the_way, isi departed_at
+4
+Customer
+Membuka halaman order (input Order ID di website). Section Tracking Pengiriman tampil otomatis saat status in_delivery. Halaman auto-refresh setiap 60 detik.
+Customer melihat: status per truk, estimasi waktu tiba, nama dan nomor HP Tim Lapangan yang bisa langsung ditekan untuk telepon di HP
+5
+Tim Lapangan
+Saat setiap truk tiba di lokasi, mengklik "Tiba" pada baris kendaraan tersebut
+UPDATE delivery_vehicles.status = arrived, isi arrived_at. Customer melihat update di halaman order.
+▶  Jika opsi Uji Slump aktif
+6a
+Tim Lapangan
+Melakukan uji slump di lokasi. Mengisi nilai slump (cm) dan mengupload foto hasil uji.
+UPDATE deliveries.slump_test_result, slump_test_photo, slump_tested_at
+7
+Tim Lapangan
+Pengecoran berlangsung. Saat setiap truk selesai bongkar muatan, mengklik "Selesai Bongkar" pada baris truk tersebut.
+UPDATE delivery_vehicles.status = unloaded, isi unloaded_at
+8
+Tim Lapangan
+Setelah SEMUA truk berstatus unloaded, tombol "Bongkar Selesai" di bagian bawah menjadi aktif. Tim Lapangan mengklik tombol tersebut.
+UPDATE deliveries.unloading_completed_at dan completed_by. INSERT order_status_logs.
+▶  Percabangan berdasarkan Metode Pembayaran
+▶  Metode Pembayaran = CASH
+9a
+Sistem
+Otomatis mengubah status order menjadi completed
+UPDATE orders.status = completed. INSERT order_status_logs. Customer melihat "Pesanan Selesai". Invoice dapat didownload dari halaman order.
+▶  Metode Pembayaran = TERMIN
+9b
+Sistem
+Otomatis mengubah status order menjadi pending_pelunasan
+UPDATE orders.status = pending_pelunasan. INSERT order_status_logs. Kirim notifikasi ke customer bahwa pengiriman selesai dan meminta pelunasan. Di halaman order customer, blok Termin diperbarui: menampilkan sisa tagihan yang harus dilunasi dan mengingatkan tanggal jatuh tempo yang sudah ditetapkan saat order dibuat.
+Alur J — Pelunasan (Khusus Metode Pembayaran Termin)
+Setelah pengiriman selesai, customer dengan metode Termin melakukan pelunasan sisa tagihan. Tanggal jatuh tempo sudah ditetapkan sejak awal pembuatan order sehingga tidak ada ambiguitas.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Customer
+Menerima notifikasi bahwa pengiriman selesai dan diminta melunasi sisa tagihan. Membuka halaman order dengan menginput Order ID di website.
+Halaman order tampil dengan status pending_pelunasan
+2
+Customer
+Membaca blok informasi Termin yang ditampilkan menonjol: (a) Total nilai order. (b) DP yang sudah dibayar dan sudah diverifikasi (ditandai centang hijau). (c) Sisa yang harus dilunasi (nominal besar, bisa disalin ke clipboard). (d) Tanggal jatuh tempo pelunasan (ditampilkan dengan warna peringatan jika sudah dekat atau terlewat).
+Customer memahami kewajiban pelunasan dengan jelas
+3
+Customer
+Melakukan transfer pelunasan ke rekening perusahaan sesuai nominal sisa yang tertera
+Belum ada perubahan di sistem
+4
+Customer
+Mengklik tombol "Upload Bukti Pelunasan" dan memilih file bukti transfer
+File divalidasi format dan ukuran
+5
+Customer
+Mengklik "Kirim Bukti Pelunasan"
+INSERT ke payments (type=pelunasan, status=pending). UPDATE orders.status = payment_review_pelunasan. INSERT order_status_logs. Kirim notifikasi ke Admin Keuangan.
+6
+Admin Keuangan
+Menerima notifikasi dan memverifikasi bukti pelunasan — proses sama dengan verifikasi DP di Alur F
+Pemeriksaan kesesuaian nominal dan kejelasan bukti
+▶  Jika bukti pelunasan VALID → Approve
+7a
+Admin Keuangan
+Mengklik "Approve"
+Sistem menjalankan seluruh proses berikut secara otomatis
+  Sistem otomatis: UPDATE payments.status = approved, isi reviewed_by dan reviewed_at
+  Sistem otomatis: Generate invoice_number pelunasan format INV-PELUNASAN-YYYYMMDD-XXXX
+  Sistem otomatis: Generate file PDF Invoice Pelunasan secara otomatis. Invoice memuat: nomor invoice pelunasan, nomor order, data customer, nominal pelunasan, total sudah dibayar (DP + Pelunasan = Lunas), status LUNAS.
+  Sistem otomatis: INSERT ke tabel invoices (type=pelunasan) dengan file_path PDF
+  Sistem otomatis: UPDATE orders.status = completed. INSERT order_status_logs.
+  Sistem otomatis: Invoice pelunasan langsung tersedia di: (a) Halaman order customer — tombol "Download Invoice Pelunasan" muncul otomatis. (b) Halaman Daftar Invoice Admin Keuangan. (c) Halaman Detail Order Admin Sales.
+  Sistem otomatis: Kirim notifikasi ke customer: "Pelunasan Anda telah diverifikasi. Terima kasih. Pesanan Anda kini selesai sepenuhnya."
+7b
+Customer
+Membuka halaman order: status menampilkan "Pesanan Selesai Sepenuhnya". Tersedia dua invoice untuk didownload: Invoice DP dan Invoice Pelunasan.
+Seluruh alur order selesai
+▶  Jika bukti pelunasan TIDAK VALID → Reject
+7c
+Admin Keuangan
+Mengisi alasan penolakan dan mengklik "Reject"
+UPDATE orders.status = pending_pelunasan kembali. Kirim notifikasi ke customer. Section upload pelunasan aktif kembali di halaman order customer.
+Alur K — Pengelolaan Mutu Beton oleh Super Admin
+Super Admin mengelola master data mutu beton: menambah mutu baru lengkap dengan resep, mengubah resep dan harga, serta mengaktifkan/menonaktifkan mutu.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Super Admin
+Membuka menu Manajemen Mutu Beton di sidebar
+Daftar semua mutu beton tampil beserta status dan harga saat ini
+▶  Skenario A — Menambah Mutu Beton Baru
+2a
+Super Admin
+Mengklik "Tambah Mutu Beton", mengisi: Kode Mutu (K-300), Nama Mutu (opsional), Harga Jual per m³, dan resep per m³: Semen (kg), Pasir (kg), Split (kg), Obat (liter), Air (liter). Klik Simpan.
+Validasi: kode mutu tidak boleh duplikat, semua resep wajib diisi, harga positif. INSERT concrete_grades (is_active=1). Mutu langsung tersedia di dropdown form buat pesanan.
+▶  Skenario B — Mengubah Resep atau Harga
+2b
+Super Admin
+Klik Edit pada mutu yang dipilih, ubah nilai yang diperlukan, klik Simpan Perubahan.
+Jika harga berubah: INSERT concrete_grade_price_logs (old_price, new_price). UPDATE concrete_grades. Perubahan hanya berlaku untuk order baru.
+▶  Skenario C — Menonaktifkan Mutu
+2c
+Super Admin
+Klik "Nonaktifkan" dan konfirmasi di dialog
+UPDATE concrete_grades.is_active = 0. Mutu tidak muncul di dropdown order baru. Data historis tetap utuh.
+▶  Skenario D — Simulasi Kalkulasi Material
+2d
+Super Admin
+Di halaman Detail Mutu, mengisi volume contoh (m³) di section Simulasi dan klik "Hitung"
+Sistem menghitung kebutuhan setiap material untuk volume tersebut secara real-time. Tidak ada data yang disimpan — hanya untuk verifikasi resep.
+Alur L — Pengaturan Parameter Sistem
+Super Admin dapat mengubah parameter kritis sistem kapan saja tanpa deployment ulang.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Super Admin
+Membuka menu Parameter Sistem di sidebar
+Semua parameter saat ini tampil: radius kota, pembagi obat, biaya pompa, koordinat pusat Bukittinggi
+2
+Super Admin
+Mengubah nilai parameter yang diperlukan dan mengklik Simpan
+UPDATE system_parameters untuk setiap key yang berubah. Berlaku langsung untuk semua order baru.
+  Catatan: Parameter yang dapat diubah: city_radius_km (radius dalam kota, default 10 km), chemical_divider_km (jarak per 1 liter tambahan obat, default 20 km), pump_car_price (biaya pompa dalam Rp), base_lat dan base_lng (koordinat pusat kalkulasi jarak dari Bukittinggi).
+Alur M — Manajemen User oleh Super Admin
+Super Admin mengelola semua akun pengguna sistem: menambah, mengedit role, mereset password, dan menonaktifkan.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Super Admin
+Membuka menu Manajemen User
+Semua user tampil: nama, username, role, status aktif
+▶  Skenario A — Menambah User Baru
+2a
+Super Admin
+Klik "Tambah User". Isi: Nama Lengkap, Username (unik), Password awal, Role. Klik Simpan.
+Validasi username tidak duplikat. Hash password dengan bcrypt. INSERT users (is_active=1). User dapat langsung login.
+▶  Skenario B — Menonaktifkan User
+2b
+Super Admin
+Klik "Nonaktifkan" pada user yang bersangkutan dan konfirmasi
+UPDATE users.is_active = 0. User tidak bisa login. Data historis tetap tersimpan.
+▶  Skenario C — Reset Password
+2c
+Super Admin
+Klik "Reset Password", isi password baru, klik Simpan
+UPDATE users.password_hash dengan hash bcrypt baru.
+Alur N — Manajemen Kendaraan & Driver
+Super Admin mengelola master data armada. Driver tidak punya akun — data driver melekat pada kendaraan.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Super Admin
+Membuka menu Manajemen Kendaraan
+Semua kendaraan tampil: plat nomor, jenis, kapasitas, nama driver, status
+2
+Super Admin
+Klik "Tambah Kendaraan". Isi: Plat Nomor, Jenis (Truk Mixer / Mobil Pompa), Kapasitas m³ (khusus truk), Nama Driver, Nomor HP Driver. Klik Simpan.
+INSERT vehicles (is_active=1). Kendaraan langsung tersedia di pilihan pengiriman.
+3
+Super Admin
+Jika driver berganti: klik Edit, perbarui nama/nomor HP driver, klik Simpan
+UPDATE vehicles. Data driver baru dipakai di surat jalan pengiriman berikutnya.
+4
+Super Admin
+Jika kendaraan servis/tidak beroperasi: klik "Nonaktifkan"
+UPDATE vehicles.is_active = 0. Kendaraan tidak muncul di pilihan pengiriman.
+Alur O — Laporan & Export Data
+Admin Keuangan dan Super Admin mengakses berbagai laporan dan mengekspornya untuk keperluan akuntansi dan manajemen.
+No
+Aktor
+Langkah & Tindakan
+Efek pada Sistem
+1
+Admin Keuangan
+Membuka menu Laporan Keuangan, mengisi filter periode, klik "Tampilkan"
+Sistem menampilkan: total pemasukan, jumlah order selesai, rata-rata nilai, grafik tren, dan tabel detail per order
+2
+Admin Keuangan
+Mengklik "Export Excel" atau "Export PDF"
+Sistem generate dan browser mengunduh file laporan
+3
+Admin Keuangan
+Membuka Laporan Pengeluaran Stok untuk melihat seluruh pengeluaran pembelian material per periode
+Data pengeluaran stok tampil dan bisa diexport
+4
+Super Admin
+Membuka menu Laporan Global untuk mengakses semua laporan lintas divisi: order, keuangan, produksi, pengiriman
+Seluruh data lintas divisi tersedia dengan filter periode dan tombol export
+5
+Super Admin
+Membuka menu Log Aktivitas untuk audit trail semua aktivitas sistem
+Tabel log tampil: waktu, user, role, aksi, detail, IP address. Bisa difilter dan diexport.

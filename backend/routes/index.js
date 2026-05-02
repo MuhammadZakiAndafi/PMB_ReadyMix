@@ -1,0 +1,10 @@
+exports.auth          = require('./auth');
+exports.orders        = require('./orders');
+exports.deliveries    = require('./deliveries');
+exports.productions   = require('./productions');
+exports.payments      = require('./payments');
+exports.vehicles      = require('./vehicles');
+exports.superadmin    = require('./superadmin');
+exports.purchaseRequest = require('./purchase-request');
+exports.lokasi        = require('./lokasi');
+exports.pelanggan     = require('./pelanggan');

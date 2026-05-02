@@ -1,0 +1,285 @@
+erDiagram
+
+    pengguna {
+        varchar(50) username PK
+        varchar(100) nama_lengkap
+        varchar(255) password_hash
+        enum peran
+        varchar(20) no_hp
+        boolean aktif
+        timestamp login_terakhir
+        timestamp dibuat_pada
+    }
+
+    parameter_sistem {
+        varchar(50) kunci PK
+        varchar(255) nilai
+        varchar(255) keterangan
+    }
+
+    log_aktivitas {
+        int id PK
+        varchar(50) pengguna FK
+        varchar(255) aksi
+        text detail
+        varchar(50) ip_address
+        timestamp dibuat_pada
+    }
+
+    pelanggan {
+        int id PK
+        varchar(20) no_hp UNIQUE
+        varchar(100) nama
+        varchar(150) nama_perusahaan
+        varchar(100) email
+        varchar(20) no_hp_alternatif
+        varchar(30) npwp
+        varchar(30) no_kk
+        text catatan
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    lokasi_proyek {
+        int id PK
+        int pelanggan_id FK
+        varchar(150) nama_lokasi
+        text alamat_lengkap
+        decimal latitude
+        decimal longitude
+        decimal jarak_km
+        timestamp dibuat_pada
+    }
+
+    mutu_beton {
+        varchar(20) kode PK
+        decimal harga_per_m3
+        varchar(255) deskripsi
+        decimal resep_semen_kg
+        decimal resep_pasir_kg
+        decimal resep_split_kg
+        decimal resep_obat_liter
+        decimal resep_air_liter
+        boolean aktif
+        timestamp diperbarui_pada
+    }
+
+    log_harga_mutu {
+        int id PK
+        varchar(20) kode_mutu FK
+        decimal harga_lama
+        decimal harga_baru
+        varchar(50) diubah_oleh FK
+        timestamp dibuat_pada
+    }
+
+    kendaraan {
+        varchar(20) no_polisi PK
+        enum jenis
+        decimal kapasitas_m3
+        varchar(100) nama_pengemudi
+        varchar(20) no_hp_pengemudi
+        enum status
+        timestamp dibuat_pada
+    }
+
+    bahan_baku {
+        varchar(50) nama PK
+        varchar(20) satuan
+        decimal stok_saat_ini
+        decimal stok_minimum
+    }
+
+    tagihan_kolektif {
+        int id PK
+        varchar(50) nomor_invoice
+        int pelanggan_id FK
+        decimal total_dpp
+        decimal total_ppn
+        decimal grand_total
+        enum status
+        timestamp dibuat_pada
+    }
+
+    pesanan {
+        varchar(20) id PK
+        int pelanggan_id FK
+        varchar(20) kode_mutu FK
+        int lokasi_id FK
+        int tagihan_kolektif_id FK
+        decimal harga_snapshot_per_m3
+        varchar(255) nama_proyek
+        decimal volume_m3
+        boolean perlu_survei
+        datetime jadwal_survei
+        boolean perlu_uji_lab
+        boolean perlu_uji_slump
+        boolean perlu_pompa
+        decimal tambahan_obat_liter
+        varchar(50) petugas_survei FK
+        datetime waktu_survei
+        text hasil_catatan
+        decimal hasil_volume_est
+        varchar(255) foto_survei
+        enum metode_bayar
+        decimal dpp
+        decimal ppn_persentase
+        decimal ppn
+        decimal dp_jumlah
+        date tenggat_pelunasan
+        enum status
+        varchar(50) dibuat_oleh FK
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    log_status_pesanan {
+        int id PK
+        varchar(20) pesanan_id FK
+        varchar(50) status_dari
+        varchar(50) status_ke
+        varchar(50) diubah_oleh FK
+        text keterangan
+        timestamp dibuat_pada
+    }
+
+    pembayaran {
+        int id PK
+        varchar(20) pesanan_id FK
+        enum jenis
+        decimal jumlah
+        varchar(255) file_bukti
+        enum status
+        varchar(50) nomor_invoice
+        varchar(255) file_invoice
+        varchar(50) diverifikasi_oleh FK
+        datetime diverifikasi_pada
+        text catatan_verifikator
+        timestamp dibuat_pada
+    }
+
+    produksi {
+        varchar(20) pesanan_id PFK
+        decimal semen_terpakai_kg
+        decimal pasir_terpakai_kg
+        decimal split_terpakai_kg
+        decimal obat_terpakai_liter
+        decimal air_terpakai_liter
+        varchar(255) hasil_uji_lab
+        varchar(255) file_uji_lab
+        datetime uji_lab_pada
+        varchar(50) uji_lab_oleh FK
+        varchar(50) dikerjakan_oleh FK
+        datetime dimulai_pada
+        datetime selesai_pada
+        timestamp dibuat_pada
+    }
+
+    pengiriman {
+        varchar(30) nomor_surat_jalan PK
+        varchar(20) pesanan_id FK
+        varchar(255) file_surat_jalan
+        varchar(50) pic_lapangan FK
+        varchar(20) no_polisi_pompa FK
+        varchar(50) hasil_uji_slump
+        varchar(255) foto_uji_slump
+        datetime uji_slump_pada
+        datetime selesai_bongkar_pada
+        varchar(50) selesai_oleh FK
+        timestamp dibuat_pada
+    }
+
+    detail_kendaraan_kirim {
+        varchar(30) nomor_surat_jalan PFK
+        varchar(20) no_polisi PFK
+        decimal volume_muatan_m3
+        enum status
+        datetime berangkat_pada
+        datetime tiba_pada
+        datetime selesai_bongkar_pada
+        timestamp dibuat_pada
+    }
+
+    pengajuan_stok {
+        varchar(30) nomor_pengajuan PK
+        varchar(50) diajukan_oleh FK
+        enum status
+        text alasan_tolak
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    item_pengajuan_stok {
+        varchar(30) nomor_pengajuan PFK
+        varchar(50) nama_bahan PFK
+        decimal qty_diajukan
+        text alasan
+        decimal qty_dibeli
+        decimal qty_diterima
+    }
+
+    pembelian_stok {
+        int id PK
+        varchar(30) nomor_pengajuan FK
+        varchar(50) nama_bahan FK
+        decimal qty_dibeli
+        decimal total_biaya
+        date tanggal_beli
+        text catatan
+        varchar(50) dibuat_oleh FK
+        timestamp dibuat_pada
+    }
+
+    penerimaan_stok {
+        int id PK
+        int pembelian_stok_id FK
+        decimal qty_diterima
+        date tanggal_terima
+        text catatan
+        varchar(50) diterima_oleh FK
+        timestamp dibuat_pada
+    }
+
+    mutasi_stok {
+        int id PK
+        varchar(50) nama_bahan FK
+        enum jenis_mutasi
+        decimal jumlah
+        varchar(20) referensi_tipe
+        varchar(30) referensi_id
+        varchar(50) dicatat_oleh FK
+        timestamp dibuat_pada
+    }
+
+    pengguna ||--o{ log_aktivitas : "melakukan"
+    pengguna ||--o{ log_harga_mutu : "mengubah"
+    pengguna ||--o{ pesanan : "membuat order"
+    pengguna ||--o{ log_status_pesanan : "memperbarui status"
+    pengguna ||--o{ pembayaran : "memverifikasi"
+    pengguna ||--o{ produksi : "mengecek_mengerjakan"
+    pengguna ||--o{ pengiriman : "bertugas lapangan"
+    pengguna ||--o{ pengajuan_stok : "mengajukan"
+    pengguna ||--o{ pembelian_stok : "membeli"
+    pengguna ||--o{ penerimaan_stok : "menerima"
+    pengguna ||--o{ mutasi_stok : "mencatat mutasi"
+    pelanggan ||--o{ lokasi_proyek : "memiliki"
+    pelanggan ||--o{ pesanan : "memesan"
+    lokasi_proyek ||--o{ pesanan : "lokasi tuang"
+    mutu_beton ||--o{ log_harga_mutu : "memiliki riwayat"
+    mutu_beton ||--o{ pesanan : "digunakan di"
+    pesanan ||--o{ log_status_pesanan : "memiliki jejak"
+    pesanan ||--o{ pembayaran : "memiliki tagihan"
+    pesanan ||--|| produksi : "diproduksi"
+    pesanan ||--|| pengiriman : "dikirim via"
+    pengiriman ||--o{ detail_kendaraan_kirim : "menggunakan mixer"
+    kendaraan ||--o{ detail_kendaraan_kirim : "bertugas sbg mixer"
+    kendaraan ||--o{ pengiriman : "bertugas sbg pompa"
+    pengajuan_stok ||--o{ item_pengajuan_stok : "memiliki detail"
+    penerimaan_stok ||--o{ mutasi_stok : "mencatat mutasi masuk"
+    produksi ||--o{ mutasi_stok : "mencatat pemakaian stok"
+    pengajuan_stok ||--o{ pembelian_stok : "memicu"
+    pembelian_stok ||--o{ penerimaan_stok : "diterima melalui"
+
+    pelanggan ||--o{ tagihan_kolektif : "memiliki"
+    tagihan_kolektif ||--o{ pesanan : "merangkum"
+    bahan_baku ||--o{ mutasi_stok : "mengalami mutasi"

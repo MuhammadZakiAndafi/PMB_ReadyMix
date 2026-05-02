@@ -1,0 +1,303 @@
+erDiagram
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 1 — KONFIGURASI & AKSES
+    %% ════════════════════════════════════════════════════════════════
+
+    parameter_sistem {
+        varchar kunci           PK
+        varchar nilai
+        varchar keterangan
+    }
+
+    pengguna {
+        varchar username        PK
+        varchar nama_lengkap
+        varchar password_hash
+        enum    peran
+        varchar no_hp
+        boolean aktif
+        timestamp login_terakhir
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 2 — MASTER DATA
+    %% ════════════════════════════════════════════════════════════════
+
+    pelanggan {
+        int id                  PK
+        varchar no_hp           UNIQUE
+        varchar nama
+        varchar nama_perusahaan
+        varchar email
+        varchar no_hp_alternatif
+        text    catatan
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    lokasi_proyek {
+        int     id              PK
+        int     pelanggan_id    FK
+        varchar nama_lokasi
+        text    alamat_lengkap
+        decimal latitude
+        decimal longitude
+        decimal jarak_km
+        timestamp dibuat_pada
+    }
+
+    mutu_beton {
+        varchar kode            PK
+        decimal harga_per_m3
+        varchar deskripsi
+        decimal resep_semen_kg
+        decimal resep_pasir_kg
+        decimal resep_split_kg
+        decimal resep_obat_liter
+        decimal resep_air_liter
+        boolean aktif
+        timestamp diperbarui_pada
+    }
+
+    log_harga_mutu {
+        int     id              PK
+        varchar kode_mutu       FK
+        decimal harga_lama
+        decimal harga_baru
+        varchar diubah_oleh     FK
+        timestamp dibuat_pada
+    }
+
+    kendaraan {
+        varchar no_polisi       PK
+        enum    jenis
+        decimal kapasitas_m3
+        varchar nama_pengemudi
+        varchar no_hp_pengemudi
+        enum    status
+        timestamp dibuat_pada
+    }
+
+    bahan_baku {
+        varchar nama            PK
+        varchar satuan
+        decimal stok_saat_ini
+        decimal stok_minimum
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 3 — PESANAN (TABEL INTI)
+    %% Catatan: Semua info lokasi ada di lokasi_proyek
+    %% pesanan hanya menyimpan lokasi_id sebagai FK wajib
+    %% ════════════════════════════════════════════════════════════════
+
+    pesanan {
+        varchar id              PK
+        int     pelanggan_id    FK
+        varchar kode_mutu       FK
+        int     lokasi_id       FK
+        decimal harga_snapshot_per_m3
+        varchar nama_proyek
+        decimal volume_m3
+        boolean perlu_survei
+        datetime jadwal_survei
+        boolean perlu_uji_lab
+        boolean perlu_uji_slump
+        boolean perlu_pompa
+        decimal tambahan_obat_liter
+        enum    metode_bayar
+        decimal dp_jumlah
+        date    tenggat_pelunasan
+        enum    status
+        varchar dibuat_oleh     FK
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    log_status_pesanan {
+        int     id              PK
+        varchar pesanan_id      FK
+        varchar status_dari
+        varchar status_ke
+        varchar diubah_oleh     FK
+        text    keterangan
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 4 — KEUANGAN
+    %% ════════════════════════════════════════════════════════════════
+
+    pembayaran {
+        int     id              PK
+        varchar pesanan_id      FK
+        enum    jenis
+        decimal jumlah
+        varchar file_bukti
+        enum    status
+        varchar nomor_invoice
+        varchar file_invoice
+        varchar diverifikasi_oleh FK
+        datetime diverifikasi_pada
+        text    catatan_verifikator
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 5 — PRODUKSI
+    %% ════════════════════════════════════════════════════════════════
+
+    produksi {
+        varchar pesanan_id      PFK
+        decimal semen_terpakai_kg
+        decimal pasir_terpakai_kg
+        decimal split_terpakai_kg
+        decimal obat_terpakai_liter
+        decimal air_terpakai_liter
+        varchar hasil_uji_lab
+        varchar file_uji_lab
+        datetime uji_lab_pada
+        varchar uji_lab_oleh    FK
+        varchar dikerjakan_oleh FK
+        datetime dimulai_pada
+        datetime selesai_pada
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 6 — PENGIRIMAN
+    %% ════════════════════════════════════════════════════════════════
+
+    pengiriman {
+        varchar nomor_surat_jalan PK
+        varchar pesanan_id        FK
+        varchar file_surat_jalan
+        varchar pic_lapangan      FK
+        varchar no_polisi_pompa   FK
+        varchar hasil_uji_slump
+        varchar foto_uji_slump
+        datetime uji_slump_pada
+        datetime selesai_bongkar_pada
+        varchar selesai_oleh      FK
+        timestamp dibuat_pada
+    }
+
+    detail_kendaraan_kirim {
+        varchar nomor_surat_jalan PFK
+        varchar no_polisi       PFK
+        decimal volume_muatan_m3
+        enum    status
+        datetime berangkat_pada
+        datetime tiba_pada
+        datetime selesai_bongkar_pada
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 7 — MANAJEMEN STOK
+    %% ════════════════════════════════════════════════════════════════
+
+    pengajuan_stok {
+        varchar nomor_pengajuan PK
+        varchar diajukan_oleh   FK
+        enum    status
+        text    alasan_tolak
+        timestamp dibuat_pada
+        timestamp diperbarui_pada
+    }
+
+    item_pengajuan_stok {
+        varchar nomor_pengajuan PFK
+        varchar nama_bahan      PFK
+        decimal qty_diajukan
+        text    alasan
+        decimal qty_dibeli
+        decimal qty_diterima
+    }
+
+    pembelian_stok {
+        int     id              PK
+        varchar nomor_pengajuan FK
+        varchar nama_bahan      FK
+        decimal qty_dibeli
+        decimal total_biaya
+        date    tanggal_beli
+        text    catatan
+        varchar dibuat_oleh     FK
+        timestamp dibuat_pada
+    }
+
+    penerimaan_stok {
+        int     id                  PK
+        int     pembelian_stok_id   FK
+        decimal qty_diterima
+        date    tanggal_terima
+        text    catatan
+        varchar diterima_oleh       FK
+        timestamp dibuat_pada
+    }
+
+    mutasi_stok {
+        int     id          PK
+        varchar nama_bahan  FK
+        enum    jenis_mutasi
+        decimal jumlah
+        varchar referensi_tipe
+        varchar referensi_id
+        varchar dicatat_oleh FK
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% GRUP 8 — LOG AKTIVITAS
+    %% ════════════════════════════════════════════════════════════════
+
+    log_aktivitas {
+        int     id      PK
+        varchar pengguna FK
+        varchar aksi
+        text    detail
+        varchar ip_address
+        timestamp dibuat_pada
+    }
+
+    %% ════════════════════════════════════════════════════════════════
+    %% SEMUA RELASI
+    %% ════════════════════════════════════════════════════════════════
+
+    pengguna ||--o{ log_harga_mutu      : "mengubah harga"
+    pengguna ||--o{ pesanan             : "input pesanan"
+    pengguna ||--o{ log_status_pesanan  : "ubah status"
+    pengguna ||--o{ pembayaran          : "verifikasi"
+    pengguna ||--o{ produksi            : "staf produksi"
+    pengguna ||--o{ pengiriman          : "PIC dan selesai"
+    pengguna ||--o{ pengajuan_stok      : "mengajukan"
+    pengguna ||--o{ pembelian_stok      : "mencatat"
+    pengguna ||--o{ penerimaan_stok     : "menerima"
+    pengguna ||--o{ mutasi_stok         : "mencatat"
+    pengguna ||--o{ log_aktivitas       : "melakukan"
+
+    mutu_beton ||--o{ log_harga_mutu    : "riwayat harga"
+    mutu_beton ||--o{ pesanan           : "digunakan di"
+
+    pelanggan  ||--o{ pesanan           : "membuat pesanan"
+    pelanggan  ||--o{ lokasi_proyek     : "punya lokasi"
+    lokasi_proyek ||--o{ pesanan        : "dipakai di"
+
+    pesanan ||--o{ log_status_pesanan   : "histori status"
+    pesanan ||--o{ pembayaran           : "memiliki"
+    pesanan ||--|| produksi             : "diproduksi 1-1"
+    pesanan ||--|| pengiriman           : "dikirim 1-1"
+
+    pengiriman ||--o{ detail_kendaraan_kirim : "detail truk"
+    kendaraan  ||--o{ detail_kendaraan_kirim : "truk kirim"
+    kendaraan  ||--o{ pengiriman             : "sebagai pompa"
+
+    pengajuan_stok ||--o{ item_pengajuan_stok : "berisi bahan"
+    bahan_baku     ||--o{ item_pengajuan_stok : "diajukan"
+    pengajuan_stok ||--o{ pembelian_stok      : "memicu beli"
+    bahan_baku     ||--o{ pembelian_stok      : "dibeli"
+    bahan_baku     ||--o{ mutasi_stok         : "dicatat"
+    pembelian_stok ||--o{ penerimaan_stok     : "dikonfirmasi terima"
